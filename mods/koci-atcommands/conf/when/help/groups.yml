@@ -5,4 +5,6 @@ Header:
 Body:
   - Id: 0
     Commands:
+      help: true
+      commands: true
       charcommands: true

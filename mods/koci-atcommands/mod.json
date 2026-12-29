@@ -1,6 +1,6 @@
 {
   "name": "koci-atcommands",
-  "version": "0.0.5",
+  "version": "0.0.7",
   "author": "syfqpie",
   "description": "Player @commands for everyone, each switchable in Settings.",
   "default": "off",
@@ -38,11 +38,25 @@
       "description": "Gives you all skills."
     },
     {
-      "key": "charcommands",
+      "key": "help",
       "type": "boolean",
       "default": true,
-      "label": "Character: List character commands (@charcommands)",
-      "description": "Displays a list of charcommands that you can use."
+      "label": "Character: Command lists and help (@commands, @charcommands, @help)",
+      "description": "Lists the commands you can use and shows how a command is used."
+    },
+    {
+      "key": "warp",
+      "type": "boolean",
+      "default": true,
+      "label": "Travel: Warp to a map (@warp)",
+      "description": "Warps you to a map, at a spot you choose or a random one (@warp, @mapmove, @rura)."
+    },
+    {
+      "key": "go",
+      "type": "boolean",
+      "default": true,
+      "label": "Travel: Go to a town (@go)",
+      "description": "Warps you to a main town by name or number."
     },
     {
       "key": "str",

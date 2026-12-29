@@ -29,6 +29,10 @@ Each command is a boolean setting whose key is the rAthena command name. For eac
 | `@jobchange` | Changes your job. |
 | `@allskill` | Gives you all skills. |
 | `@charcommands` | Displays a list of charcommands that you can use. |
+| `@commands` | Displays a list of the commands you can use. |
+| `@help` | Shows how a command is used. |
+| `@warp` | Warps you to a map, at a spot you choose or a random one (also `@mapmove`, `@rura`). |
+| `@go` | Warps you to a main town by name or number. |
 
 ### Stats
 
