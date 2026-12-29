@@ -1,6 +1,6 @@
 {
   "name": "koci-atcommands",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "author": "syfqpie",
   "description": "Player @commands for everyone, each switchable in Settings.",
   "default": "off",
@@ -106,6 +106,13 @@
       "default": true,
       "label": "Loot: Autoloot (@autoloot, @autolootitem)",
       "description": "Makes all items, or specific item IDs, go straight into your inventory."
+    },
+    {
+      "key": "showexp",
+      "type": "boolean",
+      "default": true,
+      "label": "Display: Show EXP and Zeny gained (@showexp, @showzeny)",
+      "description": "Displays or hides the experience and Zeny you gain."
     },
     {
       "key": "monster",

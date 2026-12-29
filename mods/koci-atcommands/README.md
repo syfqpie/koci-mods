@@ -75,6 +75,13 @@ Each setting is a boolean whose key is the rAthena name of one of its commands. 
 | `@autoloot` | Makes items go straight into your inventory. |
 | `@autolootitem` | Makes items of specific item IDs go straight into your inventory. |
 
+### Display
+
+| Command | What it does |
+| --- | --- |
+| `@showexp` | Displays/hides experience gained. |
+| `@showzeny` | Displays/hides Zeny gained. |
+
 ### Monsters
 
 | Command | What it does |
