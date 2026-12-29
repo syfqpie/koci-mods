@@ -6,3 +6,5 @@ Body:
   - Id: 0
     Commands:
       whereis: true
+      mobsearch: true
+      whodrops: true

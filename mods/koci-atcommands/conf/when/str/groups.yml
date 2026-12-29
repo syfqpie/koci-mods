@@ -6,3 +6,8 @@ Body:
   - Id: 0
     Commands:
       str: true
+      agi: true
+      vit: true
+      int: true
+      dex: true
+      luk: true

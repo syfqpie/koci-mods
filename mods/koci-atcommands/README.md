@@ -12,11 +12,11 @@
 
 Normal players have no `@commands` by default. This mod gives **every player** (group `Id: 0`) the `@commands` you choose, so friends and family can spawn items, raise stats, get Zeny and so on without a GM account.
 
-Every command is its own on/off setting under **Settings → Mods → koci-atcommands**. All are ticked by default once the mod itself is enabled, so untick the ones you don't want. The mod is **off by default**.
+Commands are grouped into on/off settings under **Settings → Mods → koci-atcommands**. All are ticked by default once the mod itself is enabled, so untick the ones you don't want. The mod is **off by default**.
 
 ## How it works
 
-Each command is a boolean setting whose key is the rAthena command name. For each one there is a file `conf/when/<command>/groups.yml` that lists the command under `Commands:` for group 0. The app merges that file in only while the setting is on. Applying settings restarts the server.
+Each setting is a boolean whose key is the rAthena name of one of its commands. For each one there is a file `conf/when/<key>/groups.yml` that lists its commands under `Commands:` for group 0. The app merges that file in only while the setting is on. Applying settings restarts the server.
 
 ## Commands
 
@@ -46,6 +46,7 @@ Each command is a boolean setting whose key is the rAthena command name. For eac
 | `@luk` | Raises LUK by given amount. |
 | `@pow` | Raises POW by given amount. |
 | `@sta` | Raises STA by given amount. |
+| `@wis` | Raises WIS by given amount. |
 | `@spl` | Raises SPL by given amount. |
 | `@con` | Raises CON by given amount. |
 | `@crt` | Raises CRT by given amount. |

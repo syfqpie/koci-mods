@@ -6,3 +6,4 @@ Body:
   - Id: 0
     Commands:
       autoloot: true
+      autolootitem: true

@@ -6,3 +6,5 @@ Body:
   - Id: 0
     Commands:
       zeny: true
+      cash: true
+      points: true

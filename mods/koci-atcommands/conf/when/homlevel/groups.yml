@@ -6,3 +6,6 @@ Body:
   - Id: 0
     Commands:
       homlevel: true
+      homevolution: true
+      homfriendly: true
+      hominfo: true

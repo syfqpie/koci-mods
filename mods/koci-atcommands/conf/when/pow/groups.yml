@@ -6,3 +6,8 @@ Body:
   - Id: 0
     Commands:
       pow: true
+      sta: true
+      wis: true
+      spl: true
+      con: true
+      crt: true

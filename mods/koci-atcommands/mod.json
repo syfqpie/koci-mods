@@ -1,6 +1,6 @@
 {
   "name": "koci-atcommands",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "author": "syfqpie",
   "description": "Player @commands for everyone, each switchable in Settings.",
   "default": "off",
@@ -13,15 +13,8 @@
       "key": "baselevelup",
       "type": "boolean",
       "default": true,
-      "label": "Character: Raise your base level (@baselevelup)",
-      "description": "Raises your base level the desired number of levels."
-    },
-    {
-      "key": "joblevelup",
-      "type": "boolean",
-      "default": true,
-      "label": "Character: Raise your job level (@joblevelup)",
-      "description": "Raises your job level the desired number of levels."
+      "label": "Character: Raise base, job and guild level (@baselevelup, @joblevelup, @guildlevelup)",
+      "description": "Raises your base, job or guild level the desired number of levels."
     },
     {
       "key": "jobchange",
@@ -62,78 +55,15 @@
       "key": "str",
       "type": "boolean",
       "default": true,
-      "label": "Stats: Raise STR (@str)",
-      "description": "Raises STR by given amount."
-    },
-    {
-      "key": "agi",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise AGI (@agi)",
-      "description": "Raises AGI by given amount."
-    },
-    {
-      "key": "vit",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise VIT (@vit)",
-      "description": "Raises VIT by given amount."
-    },
-    {
-      "key": "int",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise INT (@int)",
-      "description": "Raises INT by given amount."
-    },
-    {
-      "key": "dex",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise DEX (@dex)",
-      "description": "Raises DEX by given amount."
-    },
-    {
-      "key": "luk",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise LUK (@luk)",
-      "description": "Raises LUK by given amount."
+      "label": "Stats: Raise base stats (@str, @agi, @vit, @int, @dex, @luk)",
+      "description": "Raises STR, AGI, VIT, INT, DEX or LUK by given amount."
     },
     {
       "key": "pow",
       "type": "boolean",
       "default": true,
-      "label": "Stats: Raise POW (@pow)",
-      "description": "Raises POW by given amount."
-    },
-    {
-      "key": "sta",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise STA (@sta)",
-      "description": "Raises STA by given amount."
-    },
-    {
-      "key": "spl",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise SPL (@spl)",
-      "description": "Raises SPL by given amount."
-    },
-    {
-      "key": "con",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise CON (@con)",
-      "description": "Raises CON by given amount."
-    },
-    {
-      "key": "crt",
-      "type": "boolean",
-      "default": true,
-      "label": "Stats: Raise CRT (@crt)",
-      "description": "Raises CRT by given amount."
+      "label": "Stats: Raise trait stats (@pow, @sta, @wis, @spl, @con, @crt)",
+      "description": "Raises POW, STA, WIS, SPL, CON or CRT by given amount."
     },
     {
       "key": "item",
@@ -167,36 +97,15 @@
       "key": "zeny",
       "type": "boolean",
       "default": true,
-      "label": "Economy: Get Zeny (@zeny)",
-      "description": "Gives you the desired amount of Zeny."
-    },
-    {
-      "key": "cash",
-      "type": "boolean",
-      "default": true,
-      "label": "Economy: Get cash points (@cash)",
-      "description": "Gives you the specified amount of cash points."
-    },
-    {
-      "key": "points",
-      "type": "boolean",
-      "default": true,
-      "label": "Economy: Get Kafra points (@points)",
-      "description": "Gives you the specified amount of Kafra Points."
+      "label": "Economy: Get Zeny and points (@zeny, @cash, @points)",
+      "description": "Gives you the desired amount of Zeny, cash points or Kafra Points."
     },
     {
       "key": "autoloot",
       "type": "boolean",
       "default": true,
-      "label": "Loot: Autoloot (@autoloot)",
-      "description": "Makes items go straight into your inventory."
-    },
-    {
-      "key": "autolootitem",
-      "type": "boolean",
-      "default": true,
-      "label": "Loot: Autoloot by item (@autolootitem)",
-      "description": "Makes items of specific item IDs go straight into your inventory."
+      "label": "Loot: Autoloot (@autoloot, @autolootitem)",
+      "description": "Makes all items, or specific item IDs, go straight into your inventory."
     },
     {
       "key": "monster",
@@ -206,25 +115,11 @@
       "description": "Spawns the desired monster."
     },
     {
-      "key": "mobsearch",
-      "type": "boolean",
-      "default": true,
-      "label": "Monsters: Find a monster on this map (@mobsearch)",
-      "description": "Shows the location of a certain monster on the current map."
-    },
-    {
       "key": "whereis",
       "type": "boolean",
       "default": true,
-      "label": "Monsters: Where a monster spawns (@whereis)",
-      "description": "Displays the maps in which a monster normally spawns."
-    },
-    {
-      "key": "whodrops",
-      "type": "boolean",
-      "default": true,
-      "label": "Monsters: Who drops an item (@whodrops)",
-      "description": "Shows who drops an item (monster with highest drop rates)."
+      "label": "Monsters: Look up monsters and drops (@whereis, @mobsearch, @whodrops)",
+      "description": "Shows where a monster spawns, finds it on this map, or shows who drops an item."
     },
     {
       "key": "hatch",
@@ -234,32 +129,11 @@
       "description": "Creates a pet from your inventory eggs list."
     },
     {
-      "key": "homevolution",
-      "type": "boolean",
-      "default": true,
-      "label": "Pets & Homunculus: Evolve homunculus (@homevolution)",
-      "description": "Evolves your homunculus, if possible."
-    },
-    {
-      "key": "homfriendly",
-      "type": "boolean",
-      "default": true,
-      "label": "Pets & Homunculus: Set homunculus intimacy (@homfriendly)",
-      "description": "Sets your homunculus intimacy level to the desired value (0-1000)."
-    },
-    {
-      "key": "hominfo",
-      "type": "boolean",
-      "default": true,
-      "label": "Pets & Homunculus: Show homunculus stats (@hominfo)",
-      "description": "Displays homunculus stats."
-    },
-    {
       "key": "homlevel",
       "type": "boolean",
       "default": true,
-      "label": "Pets & Homunculus: Raise homunculus level (@homlevel)",
-      "description": "Increases the homunculus level by the given amount."
+      "label": "Pets & Homunculus: Homunculus tools (@homlevel, @homevolution, @homfriendly, @hominfo)",
+      "description": "Raises, evolves or sets intimacy of your homunculus, or shows its stats."
     },
     {
       "key": "cart",
@@ -281,13 +155,6 @@
       "default": true,
       "label": "Guild: Create a guild (@guild)",
       "description": "Creates a guild."
-    },
-    {
-      "key": "guildlevelup",
-      "type": "boolean",
-      "default": true,
-      "label": "Guild: Raise guild level (@guildlevelup)",
-      "description": "Raises your guild by the desired number of levels."
     }
   ]
 }

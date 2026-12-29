@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koci Item Forge</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font:14px system-ui,sans-serif;background:#101116;color:#e6e9f0;height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;background:#1a1b21;border-bottom:1px solid #2a2d37}
+input,select,textarea,button{font:inherit;color:inherit;background:#1a1b21;border:1px solid #343845;border-radius:6px;padding:6px 10px}
+button{cursor:pointer}
+button.primary{background:#6ea2f0;color:#0b0d12;border-color:#6ea2f0}
+main{flex:1;display:flex;min-height:0}
+#list{width:320px;overflow:auto;border-right:1px solid #2a2d37}
+#list button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid #23252e;border-radius:0;padding:10px 14px}
+#list button[aria-current=true]{background:#1f2738;box-shadow:inset 3px 0 #6ea2f0}
+small{color:#9aa3b4}
+#detail{flex:1;min-width:0;overflow:auto;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-content:flex-start}
+form{flex:1;min-width:300px;display:grid;gap:10px}
+label{display:grid;gap:4px;color:#9aa3b4}
+label>*{color:#e6e9f0}
+textarea{font:12px ui-monospace,Menlo,monospace}
+aside{width:320px;display:grid;gap:12px;align-content:start}
+.card{background:#1a1b21;border:1px solid #2a2d37;border-radius:10px;padding:14px;display:grid;gap:8px;justify-items:center}
+canvas{image-rendering:pixelated;max-width:100%}
+#desc{justify-self:stretch;white-space:pre-wrap;background:#f4f4f4;color:#222;border-radius:6px;padding:10px;min-height:60px}
+#status{color:#54d18c}
+</style>
+</head>
+<body>
+<header>
+  <strong>Koci Item Forge</strong>
+  <label>item_db*.yml <input type="file" id="db" accept=".yml" multiple></label>
+  <label>itemInfo.lua <input type="file" id="info" accept=".lua,.lub"></label>
+  <input id="q" type="search" placeholder="Search ID or name" aria-label="Search items">
+  <select id="filter" aria-label="Filter by category"></select>
+  <button class="primary" id="export">Export mod…</button>
+  <span id="status" role="status">Sample items loaded. Load your own files above.</span>
+</header>
+<main>
+  <nav id="list" aria-label="Items"></nav>
+  <section id="detail"></section>
+</main>
+
+<script id="core">
+// Pure logic, also run by tools/item-forge.test.js
+const field = (block, key) => (block.match(new RegExp(`^    ${key}: *(.*)$`, 'm'))?.[1] ?? '').replace(/^"(.*)"$/, '$1');
+
+function setField(block, key, value) {
+  const re = new RegExp(`^    ${key}:.*\\n?`, 'm');
+  if (value === '') return block.replace(re, '');
+  const line = `    ${key}: ${value}\n`;
+  return re.test(block) ? block.replace(re, () => line) : block.replace(/\n?$/, '\n') + line;
+}
+
+// Each entry stays as its original text, so stats and scripts survive a duplicate untouched.
+function parseDb(text) {
+  const body = text.replace(/\r/g, '').split(/^Footer:/m)[0];
+  return body.split(/^(?=  - Id:)/m).slice(1).map(raw => {
+    const block = raw.replace(/^(?! ).*\n?/gm, '').replace(/^  #.*\n?/gm, '').replace(/\s*$/, '\n');
+    return { id: +block.match(/Id: *(\d+)/)[1], name: field(block, 'Name'), block };
+  });
+}
+
+function parseInfo(text) {
+  const out = {};
+  const parts = text.split(/^\s*\[(\d+)\]\s*=\s*\{/m);
+  for (let i = 1; i < parts.length; i += 2) {
+    const get = key => parts[i + 1].match(new RegExp(`\\b${key}\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"`))?.[1] ?? '';
+    const desc = parts[i + 1].match(/\bidentifiedDescriptionName\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+    out[parts[i]] = {
+      res: get('identifiedResourceName'),
+      desc: [...desc.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]).join('\n'),
+      slots: +(parts[i + 1].match(/\bslotCount\s*=\s*(\d+)/)?.[1] ?? 0),
+      classNum: +(parts[i + 1].match(/\bClassNum\s*=\s*(\d+)/)?.[1] ?? 0),
+    };
+  }
+  return out;
+}
+
+function nextId(used) {
+  let id = 50001;
+  while (used.includes(id)) id++;
+  return id;
+}
+
+const quote = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+const cleanCategory = s => s.replace(/[^A-Za-z0-9 ]/g, '').trim() || 'Misc';
+
+function buildFiles(items, npc) {
+  const db = 'Header:\n  Type: ITEM_DB\n  Version: 3\n\nBody:\n' + items.map(it =>
+    [['AegisName', it.aegis], ['Name', quote(it.name)], ['Buy', it.buy], ['Weight', it.weight]]
+      .reduce((b, [k, v]) => setField(b, k, v), it.block.replace(/Id: *\d+/, `Id: ${it.id}`))).join('');
+
+  const info = 'tbl = {\n' + items.map(it => {
+    const lines = it.desc.split('\n').map(quote).join(', ');
+    return `\t[${it.id}] = {\n` + ['unidentified', 'identified'].map(p =>
+      `\t\t${p}DisplayName = ${quote(it.name)},\n\t\t${p}ResourceName = ${quote(it.res)},\n\t\t${p}DescriptionName = { ${lines} },\n`).join('') +
+      `\t\tslotCount = ${it.slots},\n\t\tClassNum = ${it.classNum}\n\t},\n`;
+  }).join('') + '}\n';
+
+  const cats = [...new Set(items.map(it => cleanCategory(it.category)))];
+  const shops = cats.map((c, i) => `-\tshop\tkoci_shop${i}\t-1,` +
+    items.filter(it => cleanCategory(it.category) === c).map(it => `${it.id}:-1`).join(',')).join('\n');
+  const script = `${shops}\n\n${npc.map},${npc.x},${npc.y},4\tscript\t${npc.name}\t${npc.sprite},{\n` +
+    `\tset .@i, select(${quote(cats.join(':'))}) - 1;\n\tcallshop "koci_shop" + .@i, 1;\n\tend;\n}\n`;
+
+  const mod = JSON.stringify({ name: 'koci-items', version: '0.0.1', author: 'syfqpie',
+    description: 'Custom items and an NPC shop that sells them.', default: 'off',
+    requires: { app: '>=1.2.6', era: 'any' } }, null, 2) + '\n';
+
+  return { 'mod.json': mod, 'db/item_db.yml': db, 'System/itemInfo.lua': info, 'npc/koci_shop.txt': script };
+}
+
+// First frame of a .spr as {width, height, rgba}
+function sprFrame(buf) {
+  const d = new DataView(buf), u8 = new Uint8Array(buf);
+  if (u8[0] !== 0x53 || u8[1] !== 0x50) throw new Error('Not a .spr file');
+  const version = u8[3] * 10 + u8[2], indexed = d.getUint16(4, true);
+  let pos = version >= 20 ? 8 : 6;
+  if (!indexed) throw new Error('This .spr has no palette frame to preview');
+  const width = d.getUint16(pos, true), height = d.getUint16(pos + 2, true);
+  pos += 4;
+  const pixels = new Uint8Array(width * height);
+  if (version >= 21) {
+    const end = pos + 2 + d.getUint16(pos, true);
+    pos += 2;
+    for (let out = 0; pos < end && out < pixels.length;) {
+      const c = u8[pos++];
+      if (c === 0) out += u8[pos++] || 1; else pixels[out++] = c;
+    }
+  } else pixels.set(u8.subarray(pos, pos + pixels.length));
+  const pal = u8.subarray(u8.length - 1024), rgba = new Uint8ClampedArray(pixels.length * 4);
+  pixels.forEach((c, i) => c && rgba.set([pal[c * 4], pal[c * 4 + 1], pal[c * 4 + 2], 255], i * 4));
+  return { width, height, rgba };
+}
+</script>
+
+<script>
+const $ = s => document.querySelector(s);
+const SAMPLE = `Body:
+  - Id: 501
+    AegisName: Red_Potion
+    Name: Red Potion
+    Type: Healing
+    Buy: 50
+    Weight: 70
+    Script: |
+      itemheal rand(45,65),0;
+  - Id: 1201
+    AegisName: Knife
+    Name: Knife
+    Type: Weapon
+    Buy: 50
+    Weight: 400
+`;
+let base = parseDb(SAMPLE), info = {}, sel = null;
+let state = { items: [], npc: { name: 'Koci Shop', sprite: '4_F_KAFRA1', map: 'prontera', x: 150, y: 180 } };
+try { state = JSON.parse(localStorage.getItem('koci-item-forge')) || state; } catch {}
+const save = () => localStorage.setItem('koci-item-forge', JSON.stringify(state));
+const say = msg => { $('#status').textContent = msg; };
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const images = {}; // preview pictures live for this session only
+
+const readText = async file => {
+  const bytes = await file.arrayBuffer();
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('euc-kr').decode(bytes); }
+};
+
+function list() {
+  const q = $('#q').value.toLowerCase(), cat = $('#filter').value;
+  const cats = [...new Set(state.items.map(i => i.category))];
+  $('#filter').replaceChildren(el('option', { value: '', textContent: 'All items' }),
+    el('option', { value: '*', textContent: 'My items' }), ...cats.map(c => el('option', { value: c, textContent: c })));
+  $('#filter').value = cat;
+  const match = i => !q || String(i.id).includes(q) || i.name.toLowerCase().includes(q);
+  const mine = state.items.filter(i => match(i) && (!cat || cat === '*' || i.category === cat));
+  const others = cat ? [] : base.filter(match).slice(0, 200);
+  $('#list').replaceChildren(...[...mine, ...others].map(it => el('button',
+    { type: 'button', onclick: () => { sel = it; list(); detail(); }, ariaCurrent: String(it === sel) },
+    el('span', {}, it.name, el('br'), el('small', { textContent: it.category || 'Game item' })),
+    el('small', { textContent: it.id }))));
+}
+
+function duplicate(src) {
+  const used = [...base, ...state.items].map(i => i.id), id = nextId(used);
+  const from = info[src.id] || {};
+  const copy = {
+    id, name: `${src.name} Copy`, aegis: `KOCI_${id}`, category: src.category || field(src.block, 'Type') || 'Misc',
+    buy: src.buy ?? field(src.block, 'Buy'), weight: src.weight ?? field(src.block, 'Weight'),
+    res: src.res ?? from.res ?? '', desc: src.desc ?? from.desc ?? '',
+    slots: src.slots ?? from.slots ?? +field(src.block, 'Slots'), classNum: src.classNum ?? from.classNum ?? 0,
+    block: src.block,
+  };
+  state.items.push(copy); sel = copy; save(); list(); detail();
+}
+
+function input(obj, key, text, props = {}, after) {
+  const node = el(props.rows ? 'textarea' : 'input', { ...props, value: obj[key] });
+  node.oninput = () => { obj[key] = node.value; save(); after?.(); };
+  return el('label', {}, text, node);
+}
+
+function picker(text, accept, onfile) {
+  const node = el('input', { type: 'file', accept });
+  node.onchange = () => node.files[0] && onfile(node.files[0]).catch(e => say(e.message));
+  return el('label', {}, text, node);
+}
+
+function preview(kind, key, label) {
+  const canvas = el('canvas', { width: 0, height: 0, role: 'img', ariaLabel: label });
+  const draw = () => {
+    const img = images[key];
+    if (!img) return;
+    canvas.width = img.width; canvas.height = img.height;
+    canvas.getContext('2d').putImageData(img, 0, 0);
+    canvas.style.width = img.width * (kind === 'icon' ? 3 : 2) + 'px';
+  };
+  draw();
+  return el('div', { className: 'card' }, el('small', { textContent: label }), canvas,
+    picker(kind === 'icon' ? 'Icon .bmp / .png' : 'Sprite .spr', kind === 'icon' ? '.bmp,.png' : '.spr', async file => {
+      if (kind === 'spr') {
+        const f = sprFrame(await file.arrayBuffer());
+        images[key] = new ImageData(f.rgba, f.width, f.height);
+      } else {
+        const bmp = await createImageBitmap(file), c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d');
+        c.drawImage(bmp, 0, 0);
+        const data = c.getImageData(0, 0, bmp.width, bmp.height), p = data.data;
+        for (let i = 0; i < p.length; i += 4) if (p[i] > 250 && p[i + 1] < 5 && p[i + 2] > 250) p[i + 3] = 0;
+        images[key] = data;
+      }
+      draw();
+    }));
+}
+
+function detail() {
+  const pane = $('#detail'), it = sel;
+  if (!it) return pane.replaceChildren(el('p', { textContent: 'Pick an item, then Duplicate it.' }));
+  const npcCard = el('div', { className: 'card' }, el('strong', { textContent: 'Shop NPC' }),
+    ...[['name', 'Name'], ['sprite', 'Sprite name or ID'], ['map', 'Map'], ['x', 'X'], ['y', 'Y']]
+      .map(([k, t]) => input(state.npc, k, t)));
+  if (!state.items.includes(it)) {
+    return pane.replaceChildren(el('form', {}, el('h2', { textContent: it.name }), el('small', { textContent: `ID ${it.id}` }),
+      el('textarea', { rows: 14, readOnly: true, value: it.block, ariaLabel: 'Server entry' }),
+      el('button', { type: 'button', className: 'primary', textContent: 'Duplicate', onclick: () => duplicate(it) })));
+  }
+  const desc = el('div', { id: 'desc' }), title = el('strong');
+  const refresh = () => { title.textContent = it.name; desc.textContent = it.desc.replace(/\^[0-9a-fA-F]{6}/g, ''); };
+  const form = el('form', { onsubmit: e => e.preventDefault() },
+    el('small', { textContent: `ID ${it.id} · copied item keeps its stats and script` }),
+    input(it, 'name', 'Name', {}, () => { refresh(); list(); }),
+    input(it, 'aegis', 'Aegis name (unique, no spaces)'),
+    input(it, 'category', 'Category (letters and numbers)', {}, list),
+    input(it, 'buy', 'Buy price', { type: 'number', min: 0 }),
+    input(it, 'weight', 'Weight (70 = 7.0 in game)', { type: 'number', min: 0 }),
+    input(it, 'res', 'Icon resource name (from itemInfo.lua)'),
+    input(it, 'desc', 'Description', { rows: 5 }, refresh),
+    input(it, 'block', 'Stats and script (fields above override these on export)', { rows: 10 }),
+    el('button', { type: 'button', textContent: 'Duplicate', onclick: () => duplicate(it) }),
+    el('button', { type: 'button', textContent: 'Delete', onclick: () => {
+      if (!confirm(`Delete ${it.name}?`)) return;
+      state.items.splice(state.items.indexOf(it), 1); sel = null; save(); list(); detail();
+    } }));
+  refresh();
+  pane.replaceChildren(form, el('aside', {},
+    el('div', { className: 'card' }, title, desc), preview('icon', `icon${it.id}`, 'Item icon'),
+    npcCard, preview('spr', 'npc', 'NPC sprite (preview only, not exported)')));
+}
+
+$('#db').onchange = async e => {
+  base = (await Promise.all([...e.target.files].map(readText))).flatMap(parseDb);
+  sel = null; say(`Loaded ${base.length} items.`); list(); detail();
+};
+$('#info').onchange = async e => {
+  info = parseInfo(await readText(e.target.files[0]));
+  say(`Loaded ${Object.keys(info).length} client entries. Duplicates made from now on copy them.`);
+};
+$('#q').oninput = $('#filter').onchange = list;
+
+$('#export').onclick = async () => {
+  if (!state.items.length) return say('Duplicate an item first.');
+  if (!window.showDirectoryPicker) return say('Export needs Chrome or Edge.');
+  try {
+    const root = await showDirectoryPicker({ mode: 'readwrite' });
+    const dir = root.name === 'koci-items' ? root : await root.getDirectoryHandle('koci-items', { create: true });
+    const exists = await dir.getFileHandle('mod.json').then(() => true, () => false);
+    if (exists && !confirm('koci-items already exists here. Overwrite its item and shop files?')) return;
+    for (const [path, text] of Object.entries(buildFiles(state.items, state.npc))) {
+      const parts = path.split('/'), name = parts.pop();
+      let at = dir;
+      for (const p of parts) at = await at.getDirectoryHandle(p, { create: true });
+      const out = await (await at.getFileHandle(name, { create: true })).createWritable();
+      await out.write(text); await out.close();
+    }
+    say(`Exported ${state.items.length} items to koci-items.`);
+  } catch (e) { if (e.name !== 'AbortError') say(e.message); }
+};
+
+list(); detail();
+</script>
+</body>
+</html>

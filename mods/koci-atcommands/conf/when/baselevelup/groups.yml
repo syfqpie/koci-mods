@@ -6,3 +6,5 @@ Body:
   - Id: 0
     Commands:
       baselevelup: true
+      joblevelup: true
+      guildlevelup: true
